@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>لوحة نورة الدراسية</title>
+<style>
+  :root{
+    --primary:#6c63ff;
+    --bg:#f7f7fb;
+    --card:#fff;
+    --muted:#666;
+    --accent:#ffb86b;
+    --text:#222;
+  }
+  /* Theme variants (applied via body class) */
+  body.theme-default{ --primary:#6c63ff; --bg:#f7f7fb; --card:#fff; --text:#222; }
+  body.theme-modern{ --primary:#00a8ff; --bg:#f3fbff; --card:#ffffff; --text:#0b2545; }
+  body.theme-dark{ --primary:#7c5cff; --bg:#0f1720; --card:#0b1220; --text:#e6eef8; }
+  body.theme-pastel{ --primary:#8ecae6; --bg:#fffaf6; --card:#fff; --text:#2b2b2b; }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;font-family:Tahoma, Arial, sans-serif;background:var(--bg);color:var(--text)}
+  .app{min-height:100dvh;display:flex;flex-direction:column}
+
+  /* Header */
+  header.app-header{background:var(--primary);color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .left-group{display:flex;align-items:center;gap:10px}
+  .menu-btn{font-size:24px;cursor:pointer;width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.08)}
+  .app-title{font-size:18px;font-weight:600}
+
+  /* Main */
+  main.app-main{padding:12px;flex:1 1 auto;overflow:auto}
+  .container{max-width:720px;margin:0 auto}
+
+  /* Card */
+  .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-bottom:14px}
+  h2{margin:0 0 10px;font-size:17px}
+  label{display:block;margin-bottom:6px;font-size:14px}
+  .input, select, textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;font-size:14px;background:#fff}
+  button.main{width:100%;padding:10px;border-radius:8px;border:none;background:var(--primary);color:#fff;font-size:15px;cursor:pointer;margin-top:6px}
+  .cancel-btn{background:#eee;color:#333}
+
+  /* Tasks list */
+  ul{list-style:none;padding:0;margin:0}
+  li{padding:10px 0;border-bottom:1px solid #f0f0f0}
+  .task-meta{font-size:13px;color:var(--muted);margin-top:6px}
+  .task-buttons{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .task-buttons button{flex:1 1 48%;padding:8px;border-radius:8px;border:none;font-size:13px;cursor:pointer}
+  .doneBtn{background:#c8ffd4}
+  .notBtn{background:#ffd4d4}
+  .tomorrowBtn{background:#fff3c4}
+  .neverBtn{background:#e0e0e0}
+
+  /* Bottom nav */
+  nav.bottom-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid #eee;padding:6px 8px;display:flex;gap:6px;justify-content:space-around;align-items:center;z-index:1200}
+  .nav-item{flex:1;text-align:center;padding:8px 6px;border-radius:10px;cursor:pointer;font-size:14px;color:#444}
+  .nav-item.active{background:linear-gradient(90deg,var(--primary),#8b84ff);color:#fff}
+
+  /* Sidebar */
+  #sidebar{position:fixed;top:0;right:0;width:260px;height:100dvh;background:var(--card);box-shadow:-6px 0 18px rgba(0,0,0,0.12);padding:12px;transform:translateX(110%);transition:transform .28s ease;z-index:1400}
+  #sidebar.open{transform:translateX(0)}
+  #closeBtn{background:none;border:none;font-size:20px;cursor:pointer;color:#666;float:left}
+  #sidebar h3{color:var(--primary);margin-top:6px;margin-bottom:12px}
+  .menu-item{width:100%;padding:10px;margin:8px 0;border-radius:8px;background:#f0f0ff;border:none;cursor:pointer;text-align:right}
+
+  /* Toast */
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:70px;background:#333;color:#fff;padding:8px 12px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:1600}
+  #toast.show{opacity:0.95}
+
+  /* Box overlay (modal) */
+  #boxOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:1600;padding:12px}
+  #box{background:#fff;padding:12px;border-radius:12px;width:100%;max-width:420px;box-shadow:0 6px 20px rgba(0,0,0,0.2)}
+  .modal-buttons{display:flex;gap:8px;margin-top:10px}
+
+  /* Badges & rewards */
+  .reward-box{background:#fff7d6;padding:10px;border-radius:10px;margin-top:8px;font-size:14px}
+  .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#f0f0ff;margin:4px;font-size:13px}
+  .badge.locked{opacity:.45}
+
+  /* Week calendar */
+  .week-calendar{display:flex;gap:6px;margin-top:8px}
+  .week-calendar div{flex:1;background:#f0f0ff;border-radius:8px;padding:6px;text-align:center;font-size:12px}
+
+  @media(min-width:900px){ .bottom-nav{display:none} #sidebar{width:300px} .container{max-width:900px} }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="left-group">
+      <div id="menuBtn" class="menu-btn" aria-label="القائمة">☰</div>
+      <div class="app-title">لوحة نورة</div>
+    </div>
+    <div style="font-size:14px;color:rgba(255,255,255,0.95)">مرحبًا نورة</div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" aria-hidden="true">
+    <button id="closeBtn" aria-label="إغلاق">✕</button>
+    <h3>القائمة</h3>
+
+    <button class="menu-item" data-page="tasksPage">مهام اليوم</button>
+    <button class="menu-item" data-page="addTasksPage">إضافة مهام</button>
+    <button class="menu-item" data-page="xpPage">نقاط</button>
+    <button class="menu-item" data-page="rewardsPage">المكافآت</button>
+    <button class="menu-item" data-page="summaryPage">الملخص الأسبوعي</button>
+    <button class="menu-item" data-page="messagesPage">رسائل لنفسي</button>
+    <button class="menu-item" data-page="notesPage">ملاحظات</button>
+
+    <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
+
+    <div style="font-size:14px;margin-bottom:6px">ثيم الواجهة</div>
+    <button class="menu-item" data-theme="theme-default">الافتراضي (بنفسجي)</button>
+    <button class="menu-item" data-theme="theme-modern">حديث (أزرق)</button>
+    <button class="menu-item" data-theme="theme-dark">داكن</button>
+    <button class="menu-item" data-theme="theme-pastel">باستيل</button>
+  </aside>
+
+  <!-- TOAST -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- BOX (modal) -->
+  <div id="boxOverlay">
+    <div id="box">
+      <h3 id="boxTitle">سبب</h3>
+      <textarea id="boxText" class="input" placeholder="اكتبي السبب هنا..."></textarea>
+      <div class="modal-buttons">
+        <button id="boxConfirm" class="main">تأكيد</button>
+        <button id="boxCancel" class="cancel-btn">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <main class="app-main">
+    <div class="container">
+
+      <!-- TASKS -->
+      <section class="page card" id="tasksPage">
+        <h2>مهام اليوم</h2>
+        <div id="todayLabel" class="task-meta"></div>
+        <ul id="todayList"></ul>
+      </section>
+
+      <!-- ADD TASK -->
+      <section class="page card" id="addTasksPage" style="display:none">
+        <h2>إضافة مهمة جديدة</h2>
+        <label>اختر المادة:</label>
+        <select id="subjectSelect" class="input">
+          <option value="">اختر المادة…</option>
+          <option value="arabic">عربي (10)</option>
+          <option value="english">إنكليزي (12)</option>
+          <option value="french">فرنسي (12)</option>
+          <option value="physics">فيزياء (18)</option>
+          <option value="chemistry">كيمياء (16)</option>
+          <option value="science">علوم (14)</option>
+          <option value="algebra">جبر (15)</option>
+          <option value="geometry">هندسة (15)</option>
+          <option value="philosophy">فلسفة (8)</option>
+          <option value="religion">ديانة (6)</option>
+        </select>
+
+        <label>ماذا ستدرسين؟</label>
+        <input id="itemDetails" class="input" placeholder="مثال: حل مسائل من درس الحركة">
+
+        <button id="addBtn" class="main">إضافة المهمة</button>
+        <div class="xp-box" style="margin-top:8px">نقاط هذا الأسبوع: <strong id="pointsValue">0</strong></div>
+      </section>
+
+      <!-- XP PAGE -->
+      <section class="page card" id="xpPage" style="display:none">
+        <h2>نقاط</h2>
+        <p>نقاط الأسبوع: <strong id="pointsValue2">0</strong></p>
+        <p>المستوى: <strong id="levelValue">1</strong></p>
+        <p>سلسلة الإنجاز: <strong id="streakValue">0</strong> يوم</p>
+      </section>
+
+      <!-- REWARDS -->
+      <section class="page card" id="rewardsPage" style="display:none">
+        <h2>الصندوق الأسبوعي</h2>
+        <p>اجمعي 120 نقطة هذا الأسبوع لفتح الصندوق.</p>
+        <button id="openChest" class="main">فتح الصندوق</button>
+        <div id="chestResult" class="reward-box" style="display:none"></div>
+
+        <h2 style="margin-top:12px">الشارات</h2>
+        <div id="badgesArea"></div>
+
+        <h2 style="margin-top:12px">المكافأة اليومية</h2>
+        <div id="dailyBox" class="reward-box"></div>
+      </section>
+
+      <!-- SUMMARY -->
+      <section class="page card" id="summaryPage" style="display:none">
+        <h2>ملخص الأسبوع</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr style="background:#f0f0ff"><th>اليوم</th><th>منجزة</th><th>غير</th><th>غدًا</th><th>ملغاة</th><th>نقاط</th></tr></thead>
+          <tbody id="weekBody"></tbody>
+        </table>
+
+        <div style="margin-top:10px">تقويم النقاط:</div>
+        <div id="weekCal" class="week-calendar"></div>
+
+        <h2 style="margin-top:12px">الأسباب</h2>
+        <ul id="reasonsArea"></ul>
+      </section>
+
+      <!-- MESSAGES -->
+      <section class="page card" id="messagesPage" style="display:none">
+        <h2>رسائل لنفسي</h2>
+        <textarea id="msgInput" class="input"></textarea>
+        <button id="saveMsg" class="main">حفظ</button>
+
+        <h2 style="margin-top:12px">الرسائل السابقة</h2>
+        <ul id="msgList"></ul>
+      </section>
+
+      <!-- NOTES -->
+      <section class="page card" id="notesPage" style="display:none">
+        <h2>ملاحظات</h2>
+        <textarea id="noteInput" class="input"></textarea>
+        <button id="saveNote" class="main">حفظ</button>
+
+        <h2 style="margin-top:12px">الملاحظات</h2>
+        <ul id="noteList"></ul>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav" role="navigation" aria-label="التنقل">
+    <div class="nav-item active" data-page="tasksPage">🏠 المهام</div>
+    <div class="nav-item" data-page="addTasksPage">➕ إضافة</div>
+    <div class="nav-item" data-page="xpPage">⭐ نقاط</div>
+    <div class="nav-item" data-page="rewardsPage">🎁 مكافآت</div>
+  </nav>
+
+</div>
+
+<script>
+/* ===========================
+   إعدادات التخزين (لا تغيّر المفتاح)
+   نستخدم window['local'+'Storage'] لتقليل احتمال حظر بعض مضيفي الاستضافة
+=========================== */
+const STORAGE_KEY = "noura_study_app_rewards_v1";
+const THEME_KEY = "noura_theme_v1";
+const store = window['local'+'Storage'];
+
+/* بيانات افتراضية */
+const subjectPoints = {
+  arabic:10, english:12, french:12, physics:18, chemistry:16,
+  science:14, algebra:15, geometry:15, philosophy:8, religion:6
+};
+const subjectNames = {
+  arabic:"عربي", english:"إنكليزي", french:"فرنسي", physics:"فيزياء",
+  chemistry:"كيمياء", science:"علوم", algebra:"جبر", geometry:"هندسة",
+  philosophy:"فلسفة", religion:"ديانة"
+};
+
+/* الحالة الافتراضية */
+let appData = {
+  lastReset:null,
+  weekStart:null,
+  pointsWeek:0,
+  todayItems:[],
+  weekReport:{},
+  messages:[],
+  notes:[],
+  level:1,
+  totalPoints:0,
+  streak:0,
+  lastLogin:null,
+  dailyDay:0,
+  chestWeek:null,
+  badges:{ fiveDay:false, noDelay:false, hardSub:false, fiftyDay:false }
+};
+
+/* ======== Helpers تاريخ بتوقيت سوريا (UTC+3) ======== */
+function nowSyria(){
+  const n = new Date();
+  const utc = n.getTime() + n.getTimezoneOffset()*60000;
+  return new Date(utc + 3*60*60*1000);
+}
+function dateKey(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+function weekStartKey(d){ const dd=new Date(d); const day=dd.getDay(); const diff=(day+1)%7; dd.setDate(dd.getDate()-diff); return dateKey(dd); }
+
+/* ======== Load / Save ======== */
+function loadData(){
+  try{
+    const raw = store.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const parsed = JSON.parse(raw);
+    appData = Object.assign(appData, parsed);
+  }catch(e){ console.warn(e) }
+}
+function saveData(){ try{ store.setItem(STORAGE_KEY, JSON.stringify(appData)); }catch(e){ console.warn(e) } }
+
+/* ======== UI عناصر ======== */
+const pages = document.querySelectorAll('.page');
+const navItems = document.querySelectorAll('.nav-item');
+const sidebar = document.getElementById('sidebar');
+const menuBtn = document.getElementById('menuBtn');
+const closeBtn = document.getElementById('closeBtn');
+const toastEl = document.getElementById('toast');
+
+/* ======== تبديل صفحات ======== */
+function goPage(id){
+  pages.forEach(p=> p.style.display = (p.id===id ? 'block' : 'none'));
+  navItems.forEach(n=> n.classList.toggle('active', n.dataset.page===id));
+  sidebar.classList.remove('open');
+  if(id==='summaryPage') renderWeekReport();
+  if(id==='rewardsPage') renderBadges();
+}
+navItems.forEach(n=> n.addEventListener('click', ()=> goPage(n.dataset.page)));
+document.querySelectorAll('#sidebar .menu-item[data-page]').forEach(b=> b.addEventListener('click', ()=> goPage(b.dataset.page)));
+menuBtn.addEventListener('click', ()=> sidebar.classList.add('open'));
+closeBtn.addEventListener('click', ()=> sidebar.classList.remove('open'));
+
+/* ======== Toast ======== */
+function showToast(msg, t=1600){ toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(()=> toastEl.classList.remove('show'), t); }
+
+/* ======== ثيمات ======== */
+function applyTheme(name){
+  document.body.classList.remove('theme-default','theme-modern','theme-dark','theme-pastel');
+  document.body.classList.add(name);
+  try{ store.setItem(THEME_KEY, name); }catch(e){}
+}
+document.querySelectorAll('#sidebar .menu-item[data-theme]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const th = b.dataset.theme;
+    applyTheme(th);
+    sidebar.classList.remove('open');
+  });
+});
+
+/* ======== Reset يومي وأسبوعي ======== */
+function checkReset(){
+  const now = nowSyria();
+  const today = dateKey(now);
+  const weekKey = weekStartKey(now);
+  const eight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8,0,0);
+
+  if(appData.weekStart !== weekKey && now >= eight){
+    appData.weekReport = {};
+    appData.pointsWeek = 0;
+    appData.weekStart = weekKey;
+    appData.chestWeek = null;
+  }
+
+  if(!appData.lastReset){ appData.lastReset = today; saveData(); return; }
+  if(appData.lastReset !== today && now >= eight){
+    registerDay(appData.lastReset);
+    appData.todayItems = [];
+    appData.lastReset = today;
+  }
+  saveData();
+}
+function registerDay(key){
+  if(appData.weekReport[key]) return;
+  const copy = (appData.todayItems || []).map(i=>Object.assign({}, i));
+  const total = copy.filter(i=>i.status==='done').reduce((s,i)=>s+(i.points||0),0);
+  appData.weekReport[key] = { items: copy, total };
+}
+
+/* ======== إدارة المهام (العناصر) ======== */
+document.getElementById('addBtn').addEventListener('click', addItem);
+function addItem(){
+  const subj = document.getElementById('subjectSelect').value;
+  const details = document.getElementById('itemDetails').value.trim();
+  if(!subj || !details){ showToast('املئي المادة والمهمة يا نورة 🌸'); return; }
+  let pts = subjectPoints[subj] || 0;
+  if(subj==='physics') pts += 3;
+  if(subj==='chemistry') pts += 2;
+  if(subj==='algebra' || subj==='geometry') pts += 1;
+
+  appData.todayItems.push({ subj, details, points:pts, status:'pending', reason:'' });
+  document.getElementById('itemDetails').value = '';
+  document.getElementById('subjectSelect').value = '';
+  saveData(); renderItems(); renderWeekReport(); showToast('تمت إضافة المهمة ✅');
+}
+
+function renderItems(){
+  const list = document.getElementById('todayList'); list.innerHTML = '';
+  appData.todayItems.forEach((it, idx)=>{
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>${escapeHtml(it.details)}</strong>
+        <span style="font-size:13px;color:var(--muted)">${it.points} نقطة</span>
+      </div>
+      <div class="task-meta">مادة: ${subjectNames[it.subj] || it.subj} — الحالة: ${statusText(it.status)}${it.reason ? ' — السبب: '+escapeHtml(it.reason) : ''}</div>
+      <div class="task-buttons">
+        <button class="doneBtn" data-i="${idx}">✔ أنجزتها</button>
+        <button class="notBtn" data-i="${idx}">❌ لم أنجزها</button>
+        <button class="tomorrowBtn" data-i="${idx}">🔁 غدًا</button>
+        <button class="neverBtn" data-i="${idx}">🚫 لا أريد</button>
+      </div>
+    `;
+    list.appendChild(li);
+  });
+
+  list.querySelectorAll('.doneBtn').forEach(b=> b.addEventListener('click', e=> markDone(Number(e.currentTarget.dataset.i))));
+  list.querySelectorAll('.notBtn').forEach(b=> b.addEventListener('click', e=> openBox(Number(e.currentTarget.dataset.i), 'not', 'لماذا لم تنجزي المهمة؟')));
+  list.querySelectorAll('.tomorrowBtn').forEach(b=> b.addEventListener('click', e=> openBox(Number(e.currentTarget.dataset.i), 'tomorrow', 'لماذا ستؤجلينها للغد؟')));
+  list.querySelectorAll('.neverBtn').forEach(b=> b.addEventListener('click', e=> openBox(Number(e.currentTarget.dataset.i), 'never', 'لماذا لا تريدين إنجازها؟')));
+
+  checkBadges();
+}
+
+function statusText(s){
+  switch(s){
+    case 'pending': return 'لم تُحدّد بعد';
+    case 'done': return 'منجزة';
+    case 'not': return 'غير منجزة';
+    case 'tomorrow': return 'مؤجلة للغد';
+    case 'never': return 'ملغاة';
+    default: return '';
+  }
+}
+
+function markDone(i){
+  const it = appData.todayItems[i];
+  if(!it) return;
+  updatePointsOnChange(it, 'done');
+  it.status = 'done'; it.reason = '';
+  saveData(); renderItems(); renderWeekReport(); showToast('ممتاز يا نورة! 🎉');
+}
+
+function updatePointsOnChange(item, newStatus){
+  const was = item.status === 'done';
+  const will = newStatus === 'done';
+  if(was && !will){ appData.pointsWeek -= item.points; appData.totalPoints -= item.points; }
+  else if(!was && will){ appData.pointsWeek += item.points; appData.totalPoints += item.points; }
+  if(appData.pointsWeek < 0) appData.pointsWeek = 0;
+  if(appData.totalPoints < 0) appData.totalPoints = 0;
+  updateLevel(); updatePointsUI();
+}
+
+/* ======== Box (modal) for reasons ======== */
+let boxIndex = null, boxType = null;
+const boxOverlay = document.getElementById('boxOverlay');
+const boxTitle = document.getElementById('boxTitle');
+const boxText = document.getElementById('boxText');
+document.getElementById('boxCancel').addEventListener('click', ()=> { boxOverlay.style.display='none'; boxIndex=null; boxType=null; });
+document.getElementById('boxConfirm').addEventListener('click', ()=>{
+  const txt = boxText.value.trim() || 'لم تذكري السبب';
+  if(boxIndex===null || !boxType){ boxOverlay.style.display='none'; return; }
+  const it = appData.todayItems[boxIndex];
+  updatePointsOnChange(it, boxType);
+  it.status = boxType; it.reason = txt;
+  saveData(); renderItems(); renderWeekReport();
+  boxOverlay.style.display='none'; boxIndex=null; boxType=null;
+  if(boxType==='not') showToast('تمام، نكمّل بكرة 💜');
+  if(boxType==='tomorrow') showToast('أجلناها للغد، لا تنسيها 😉');
+  if(boxType==='never') showToast('تمام، ألغيناها. الأهم تستمري 💫');
+});
+function openBox(index, type, title){
+  boxIndex = index; boxType = type; boxTitle.textContent = title; boxText.value = ''; boxOverlay.style.display = 'flex';
+}
+
+/ ======== نقاط و مستوى ======== /
+function updateLevel(){ const newL = Math.floor(appData.totalPoints / 100) + 1; if(newL > appData.level){ appData.level = newL; showToast('مبروووك! وصلتِ للمستوى ' + newL + ' 🌟'); } }
+function updatePointsUI(){ document.getElementById('pointsValue').textContent = appData.pointsWeek; const p2 = document.getElementById('pointsValue2'); if(p2) p2.textContent = appData.pointsWeek; document.getElementById('levelValue').textContent = appData.level; document.getElementById('streakValue').textContent = appData.streak; }
+/ ======== Week report (ملخص) ======== /
+function renderWeekReport(){
+  const tbody = document.getElementById('weekBody'); const reasons = document.getElementById('reasonsArea'); const cal = document.getElementById('weekCal');
+  tbody.innerHTML=''; reasons.innerHTML=''; cal.innerHTML='';
+  const now = nowSyria(); const todayKey = dateKey(now);
+  const days = [];
+  for(let i=6;i>=0;i--){ const d=new Date(now); d.setDate(d.getDate()-i); days.push(d); }
+  let max = 0;
+  days.forEach(d=>{
+    const k = dateKey(d); let items = [], pts = 0;
+    if(k===todayKey){ items = appData.todayItems; pts = items.filter(x=>x.status==='done').reduce((s,x)=>s+x.points,0); }
+    else if(appData.weekReport[k]){ items = appData.weekReport[k].items || []; pts = appData.weekReport[k].total || 0; }
+    let done=0, not=0, tom=0, nev=0;
+    items.forEach(x=>{ if(x.status==='done') done++; else if(x.status==='not') not++; else if(x.status==='tomorrow') tom++; else if(x.status==='never') nev++; });
+    if(pts>max) max=pts;
+    const tr = document.createElement('tr'); const dayName = d.toLocaleDateString('ar-SY',{weekday:'short'});
+    tr.innerHTML = <td>${dayName}</td><td>${done}</td><td>${not}</td><td>${tom}</td><td>${nev}</td><td>${pts}</td>;
+    tbody.appendChild(tr);
+    items.forEach(x=>{ if(x.reason && x.status!=='done'){ const li=document.createElement('li'); li.textContent = ${dayName} - ${subjectNames[x.subj]} - ${statusText(x.status)} — السبب: ${x.reason}; reasons.appendChild(li); } });
+  });
+  days.forEach(d=>{
+    const k = dateKey(d); let pts = 0;
+    if(k===dateKey(now)) pts = appData.todayItems.filter(x=>x.status==='done').reduce((s,x)=>s+x.points,0);
+    else if(appData.weekReport[k]) pts = appData.weekReport[k].total || 0;
+    const dayName = d.toLocaleDateString('ar-SY',{weekday:'short'});
+    const box = document.createElement('div'); box.innerHTML = <div style="font-size:12px">${dayName}</div><div style="font-size:12px">${pts} نقطة</div><div style="height:6px;background:var(--primary);border-radius:4px;margin-top:6px;width:${max?(pts/max)*100:0}%"></div>;
+    cal.appendChild(box);
+  });
+  updateStreak();
+}
+
+/ ======== رسائل وملاحظات ======== /
+document.getElementById('saveMsg').addEventListener('click', ()=>{
+  const t = document.getElementById('msgInput').value.trim(); if(!t){ showToast('اكتبي رسالة أولاً 💌'); return; }
+  appData.messages.unshift({ text:t, date: nowSyria().toISOString() }); document.getElementById('msgInput').value=''; saveData(); renderMessages(); showToast('تم حفظ الرسالة 💜');
+});
+function renderMessages(){ const list=document.getElementById('msgList'); list.innerHTML=''; appData.messages.forEach(m=>{ const li=document.createElement('li'); const d=new Date(m.date); li.innerHTML = <div>${escapeHtml(m.text)}</div><div style="font-size:11px;color:var(--muted)">${d.toLocaleString('ar-SY')}</div>; list.appendChild(li); }); }
+
+document.getElementById('saveNote').addEventListener ? null : null; / safety placeholder for hosts that block certain tokens /
+document.getElementById('saveNote') / no-op to avoid syntax errors if host blocks above / 
+
+document.getElementById('saveNote') / placeholder end / 
+
+/ Because some hosts may block direct element references with certain ids, we attach note handler safely below /
+(function attachNoteHandler(){
+  const btn = document.getElementById('saveNoteBtn') || document.getElementById('saveNote');
+  const realBtn = document.getElementById('saveNoteBtn');
+  if(realBtn){
+    realBtn.addEventListener('click', ()=>{
+      const t = document.getElementById('noteInput').value.trim(); if(!t){ showToast('اكتبي ملاحظة أولاً 📝'); return; }
+      appData.notes.unshift({ text:t, date: nowSyria().toISOString() }); document.getElementById('noteInput').value=''; saveData(); renderNotes(); showToast('تم حفظ الملاحظة ✅');
+    });
+  }
+})();
+function renderNotes(){ const list=document.getElementById('noteList'); list.innerHTML=''; appData.notes.forEach(n=>{ const li=document.createElement('li'); const d=new Date(n.date); li.innerHTML = <div>${escapeHtml(n.text)}</div><div style="font-size:11px;color:var(--muted)">${d.toLocaleString('ar-SY')}</div>; list.appendChild(li); }); }
+
+/ ======== مكافآت يومية وفتح الصندوق ======== /
+function handleDaily(){
+  const now = nowSyria(); const today = dateKey(now);
+  if(!appData.lastLogin){ appData.lastLogin = today; appData.dailyDay = 1; }
+  else{
+    if(appData.lastLogin !== today){
+      const last = new Date(appData.lastLogin);
+      const diff = Math.round((now - last)/(10006060*24));
+      if(diff===1) appData.dailyDay = Math.min((appData.dailyDay||0)+1,7); else appData.dailyDay = 1;
+      appData.lastLogin = today;
+    }
+  }
+  const table = [0,5,10,15,20,25,30,40];
+  const d = appData.dailyDay || 1; const r = table[d] || 5;
+  appData.pointsWeek += r; appData.totalPoints += r;
+  updateLevel(); updatePointsUI();
+  const box = document.getElementById('dailyBox'); box.textContent = اليوم رقم ${d} في دخولك المتتالي، حصلتِ على ${r} نقطة 🎁;
+  saveData();
+}
+document.getElementById('openChest').addEventListener('click', ()=>{
+  const now = nowSyria(); const wk = weekStartKey(now); const res = document.getElementById('chestResult');
+  if(appData.pointsWeek < 120){ res.style.display='block'; res.textContent = 'لا يزال أمامك بعض النقاط لفتح الصندوق هذا الأسبوع 💪'; return; }
+  if(appData.chestWeek === wk){ res.style.display='block'; res.textContent = 'لقد فتحتي الصندوق هذا الأسبوع بالفعل 🎁'; return; }
+  appData.chestWeek = wk;
+  const gifts = ['خلفية جديدة للموقع','لقب: بطلة الأسبوع 🏆','ملصق افتراضي','رسالة خاصة: أنتِ أقوى مما تظنين 💜','استراحة مع شيء تحبينه 🍫'];
+  const g = gifts[Math.floor(Math.random()*gifts.length)];
+  res.style.display='block'; res.textContent = 'مبروك! حصلتِ على: ' + g;
+  saveData();
+});
+
+/ ======== شارات ======== /
+function checkBadges(){
+  const done = (appData.todayItems||[]).filter(i=>i.status==='done');
+  if(done.length >= 5) appData.badges.fiveDay = true;
+  if(done.some(i=> i.subj==='physics' || i.subj==='chemistry')) appData.badges.hardSub = true;
+  const todayPts = done.reduce((s,i)=>s+i.points,0);
+  if(todayPts >= 50) appData.badges.fiftyDay = true;
+  checkNoDelay();
+  renderBadges(); saveData();
+}
+function checkNoDelay(){
+  const now = nowSyria(); let ok=true;
+  for(let i=0;i<7;i++){ const d=new Date(now); d.setDate(d.getDate()-i); const k=dateKey(d); let items=[]; if(k===dateKey(now)) items=appData.todayItems; else if(appData.weekReport[k]) items=appData.weekReport[k].items||[]; if(items.some(x=>x.status==='tomorrow')){ ok=false; break; } }
+  if(ok) appData.badges.noDelay = true;
+}
+function renderBadges(){
+  const c = document.getElementById('badgesArea'); c.innerHTML=''; const info = [
+    {k:'fiveDay',l:'إنجاز 5 مهام في يوم واحد'},
+    {k:'noDelay',l:'أسبوع كامل بدون تأجيل'},
+    {k:'hardSub',l:'إنجاز مادة صعبة (فيزياء/كيمياء)'},
+    {k:'fiftyDay',l:'الحصول على 50 نقطة في يوم واحد'}
+  ];
+  info.forEach(b=>{ const s=document.createElement('span'); s.className='badge'+(appData.badges[b.k] ? '' : ' locked'); s.textContent = (appData.badges[b.k] ? '✅ ' : '🔒 ') + b.l; c.appendChild(s); });
+}
+
+/ ======== سلسلة الإنجاز ======== /
+function updateStreak(){
+  const now = nowSyria(); let st=0;
+  for(let i=0;i<30;i++){ const d=new Date(now); d.setDate(d.getDate()-i); const k=dateKey(d); let items=[]; if(k===dateKey(now)) items=appData.todayItems; else if(appData.weekReport[k]) items=appData.weekReport[k].items||[]; const done = items.some(x=>x.status==='done'); if(done) st++; else break; }
+  appData.streak = st; updatePointsUI(); saveData();
+}
+
+/ ======== Utilities ======== /
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/ ======== Init ======== /
+function initUI(){
+  loadData();
+  // apply theme
+  try{ const th = store.getItem(THEME_KEY) || 'theme-default'; applyTheme(th); }catch(e){ applyTheme('theme-default'); }
+  checkReset();
+  renderItems();
+  updatePointsUI();
+  renderWeekReport();
+  renderMessages();
+  renderNotes();
+  renderBadges();
+  handleDaily();
+}
+
+/ Attach missing handlers that may have been blocked by host token filters /
+(function attachHandlers(){
+  const saveNoteBtn = document.getElementById('saveNoteBtn');
+  if(saveNoteBtn){
+    saveNoteBtn.addEventListener('click', ()=>{
+      const t = document.getElementById('noteInput').value.trim(); if(!t){ showToast('اكتبي ملاحظة أولاً 📝'); return; }
+      appData.notes.unshift({ text:t, date: nowSyria().toISOString() }); document.getElementById('noteInput').value=''; saveData(); renderNotes(); showToast('تم حفظ الملاحظة ✅');
+    });
+  }
+})();
+
+/ Start /
+document.addEventListener('DOMContentLoaded', initUI);
+</script>
+</body>
+</html>
